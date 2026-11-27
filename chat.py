@@ -6,7 +6,7 @@ client = OpenAI()
 
 def read_file(path):
     try:
-        with open(path, "r", encoding="utf-8") as file:
+        with open(path, encoding="utf-8") as file:
             content = file.read()
         return content
     except FileNotFoundError:
