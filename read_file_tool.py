@@ -1,7 +1,7 @@
 from dotenv import load_dotenv
 from openai import OpenAI
 from openai.types.chat import ChatCompletionMessageParam, ChatCompletionToolUnionParam
-from openai.types.responses import tool
+from typing import cast
 import json
 
 load_dotenv()
@@ -55,10 +55,12 @@ response = client.chat.completions.create(
     tool_choice="auto",
     tools=tools
 )
-
 tool_calls = response.choices[0].message.tool_calls
-
 if tool_calls:
+    messages.append(cast(ChatCompletionMessageParam, {
+        "role": "assistant",
+        "tool_calls": [tc.model_dump(exclude_none=True) for tc in tool_calls]
+    }))
     for tool_call in tool_calls:
         if tool_call.type == "function":
             function_name = tool_call.function.name
@@ -78,7 +80,7 @@ function_enriched_response = client.chat.completions.create(
 
 print(
     json.dumps(
-        response.choices[0].message.model_dump(),
+        function_enriched_response.choices[0].message.model_dump(),
         indent = 4
     )
 )
