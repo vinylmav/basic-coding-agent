@@ -1,3 +1,4 @@
+from openai.types.chat import ChatCompletionToolUnionParam
 from pathlib import Path
 import os
 import json
@@ -27,9 +28,8 @@ def list_files(path="."):
             result.append(f"{relative_root_path / file}")
     return json.dumps(result)
 
-print(list_files("/Users/maverick/ssa/fde/basic-coding-agent"))
 
-list_files_schema = {
+list_files_schema: ChatCompletionToolUnionParam = {
     "type": "function",
     "function": {
         "name": "list_files",
