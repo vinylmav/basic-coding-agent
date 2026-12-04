@@ -1,4 +1,6 @@
 from openai.types.chat import ChatCompletionToolUnionParam
+from pathlib import Path
+
 
 def edit_file(path, old_str, new_str):
     """
@@ -11,31 +13,35 @@ def edit_file(path, old_str, new_str):
         Returns:
             str: "OK" if successful
     """
-    if not path or old_str == new_str:
-        raise ValueError("Invalid input parameter(s)")
     try:
-        with open(path) as file:
-            old_content = file.read()
+        with open(path) as f:
+            # file is there
+            if old_str == "":
+                raise ValueError("old_str can't be empty")
+            content = f.read()
+            count = content.count(old_str)
+            if count == 0:
+                raise ValueError(f"0 occurences of old_str found at {path}")
+            if count == 1:
+                new_content = content.replace(old_str, new_str)
+                with open(path, "w") as file:
+                    file.write(new_content)
+                return f"Replaced 1 occurence of old_str in {path}"
+            raise ValueError(f"old_str appears {count} times in {path}. Include more surrounding text so that it can match exactly once.") # noqa
     except FileNotFoundError:
+        # file is not there
         if old_str == "":
-            # create a new file
-            with open(path, "w") as file:
-                file.write(new_str)
-            return "OK"
-        else:
-            raise FileNotFoundError(f"File not found {path}")
-    new_content = old_content.replace(old_str, new_str)
-    if old_content == new_content and old_str != "":
-        raise ValueError("old_str not found in file")
-    with open(path, "w") as file:
-        file.write(new_content)
-    return "OK"
+            Path(path).parent.mkdir(parents=True, exist_ok=True)
+            with open(path, "w") as f:
+                f.write(new_str)
+            return f"File created successfully with given new_str at {path}"
+        raise FileNotFoundError(f"File at {path} not found.")
 
 edit_file_schema : ChatCompletionToolUnionParam = {
     "type": "function",
     "function": {
         "name": "edit_file",
-        "description": "Edit the file by replacing given old_str with given new_str",
+        "description": "Replaces old_str with new_str in the file at the given path, provided the file exists, old_str is non-empty, and occurs exactly once. If old_str is empty and the file does not exist, creates the file with new_str as its content. Raises ValueError in all other cases and FileNotFoundError only when old_str is empty and the file does not exist.", #noqa
         "parameters": {
             "type": "object",
             "properties": {
